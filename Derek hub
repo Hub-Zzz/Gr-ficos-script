@@ -1,0 +1,506 @@
+--// RAYFIELD - GRAFICOS CARTON
+--// Sombras conservadas + presets de ambiente + FPS personalizable
+
+local Rayfield = loadstring(game:HttpGet(
+    "https://sirius.menu/rayfield"
+))()
+
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+
+local Player = Players.LocalPlayer
+
+local Window = Rayfield:CreateWindow({
+    Name = "Gráficos Cartón",
+    LoadingTitle = "Gráficos Cartón",
+    LoadingSubtitle = "Optimización visual",
+    ConfigurationSaving = {
+        Enabled = false
+    }
+})
+
+--==================================================
+-- FPS
+--==================================================
+
+local FPS = 0
+local frames = 0
+local lastTime = tick()
+
+local FPSVisible = false
+local FPSStyle = "Simple"
+local FPSSize = 18
+
+-- GUI DEL CONTADOR
+local FPSGui = Instance.new("ScreenGui")
+FPSGui.Name = "CartonFPS"
+FPSGui.ResetOnSpawn = false
+FPSGui.IgnoreGuiInset = true
+FPSGui.Parent = Player:WaitForChild("PlayerGui")
+
+local FPSFrame = Instance.new("Frame")
+FPSFrame.Name = "FPSFrame"
+FPSFrame.Size = UDim2.new(0, 110, 0, 40)
+FPSFrame.Position = UDim2.new(1, -125, 0, 20)
+FPSFrame.BackgroundTransparency = 1
+FPSFrame.Visible = false
+FPSFrame.Parent = FPSGui
+
+local FPSLabel = Instance.new("TextLabel")
+FPSLabel.Name = "FPSLabel"
+FPSLabel.Size = UDim2.new(1, 0, 1, 0)
+FPSLabel.BackgroundTransparency = 1
+FPSLabel.Text = "60 FPS"
+FPSLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+FPSLabel.TextSize = FPSSize
+FPSLabel.Font = Enum.Font.GothamBold
+FPSLabel.TextStrokeTransparency = 0.5
+FPSLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+FPSLabel.Parent = FPSFrame
+
+-- Fondo para estilo Caja
+local FPSBackground = Instance.new("Frame")
+FPSBackground.Name = "Background"
+FPSBackground.Size = UDim2.new(1, 0, 1, 0)
+FPSBackground.Position = UDim2.new(0, 0, 0, 0)
+FPSBackground.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+FPSBackground.BackgroundTransparency = 0.15
+FPSBackground.Visible = false
+FPSBackground.ZIndex = 0
+FPSBackground.Parent = FPSFrame
+
+FPSLabel.ZIndex = 1
+
+local function UpdateFPSStyle()
+
+    FPSLabel.TextSize = FPSSize
+
+    FPSBackground.Visible = false
+    FPSLabel.TextStrokeTransparency = 0.5
+
+    if FPSStyle == "Simple" then
+
+        FPSLabel.Text = FPS .. " FPS"
+        FPSLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+    elseif FPSStyle == "Minimal" then
+
+        FPSLabel.Text = "FPS: " .. FPS
+        FPSLabel.TextColor3 = Color3.fromRGB(220, 220, 220)
+
+    elseif FPSStyle == "Gaming" then
+
+        FPSLabel.Text = "⚡ " .. FPS .. " FPS"
+        FPSLabel.TextColor3 = Color3.fromRGB(0, 255, 120)
+
+    elseif FPSStyle == "Compacto" then
+
+        FPSLabel.Text = tostring(FPS)
+        FPSLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+
+    elseif FPSStyle == "Caja" then
+
+        FPSLabel.Text = FPS .. " FPS"
+        FPSLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+        FPSBackground.Visible = true
+        FPSLabel.TextStrokeTransparency = 1
+
+    end
+end
+
+local function SetFPSVisible(Value)
+
+    FPSVisible = Value
+    FPSFrame.Visible = Value
+
+    if Value then
+        UpdateFPSStyle()
+    end
+
+end
+
+RunService.RenderStepped:Connect(function()
+
+    frames += 1
+
+    if tick() - lastTime >= 1 then
+
+        FPS = frames
+        frames = 0
+        lastTime = tick()
+
+        if FPSVisible then
+            UpdateFPSStyle()
+        end
+
+    end
+
+end)
+
+--==================================================
+-- ARRASTRAR FPS
+--==================================================
+
+local dragging = false
+local dragStart
+local startPos
+
+FPSFrame.InputBegan:Connect(function(input)
+
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = true
+        dragStart = input.Position
+        startPos = FPSFrame.Position
+
+    end
+
+end)
+
+FPSFrame.InputChanged:Connect(function(input)
+
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch then
+
+        input.Changed:Connect(function()
+
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+
+        end)
+
+    end
+
+end)
+
+RunService.RenderStepped:Connect(function()
+
+    if dragging then
+
+        local mouse = Player:GetMouse()
+        local delta = Vector2.new(
+            mouse.X - dragStart.X,
+            mouse.Y - dragStart.Y
+        )
+
+        FPSFrame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+
+    end
+
+end)
+
+--==================================================
+-- TAB FPS
+--==================================================
+
+local FPSTab = Window:CreateTab("FPS", 4483362458)
+
+FPSTab:CreateSection("Contador")
+
+FPSTab:CreateToggle({
+    Name = "👁️ Mostrar contador",
+    CurrentValue = false,
+    Flag = "FPSVisible",
+    Callback = function(Value)
+        SetFPSVisible(Value)
+    end
+})
+
+FPSTab:CreateSection("Estilo")
+
+FPSTab:CreateDropdown({
+    Name = "🎨 Estilo del contador",
+    Options = {
+        "Simple",
+        "Minimal",
+        "Gaming",
+        "Compacto",
+        "Caja"
+    },
+    CurrentOption = {"Simple"},
+    MultipleOptions = false,
+    Flag = "FPSStyle",
+
+    Callback = function(Option)
+
+        if type(Option) == "table" then
+            FPSStyle = Option[1]
+        else
+            FPSStyle = Option
+        end
+
+        UpdateFPSStyle()
+
+    end
+})
+
+FPSTab:CreateSection("Tamaño")
+
+FPSTab:CreateSlider({
+    Name = "📏 Tamaño",
+    Range = {12, 32},
+    Increment = 1,
+    Suffix = " px",
+    CurrentValue = 18,
+    Flag = "FPSSize",
+
+    Callback = function(Value)
+
+        FPSSize = Value
+        UpdateFPSStyle()
+
+    end
+})
+
+--==================================================
+-- FUNCIONES
+--==================================================
+
+local Original = {}
+
+Original.GlobalShadows = Lighting.GlobalShadows
+Original.Brightness = Lighting.Brightness
+Original.ClockTime = Lighting.ClockTime
+Original.FogStart = Lighting.FogStart
+Original.FogEnd = Lighting.FogEnd
+Original.Ambient = Lighting.Ambient
+Original.OutdoorAmbient = Lighting.OutdoorAmbient
+Original.EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale
+Original.EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale
+
+local function CartonGraphics()
+
+    Lighting.GlobalShadows = true
+
+    Lighting.EnvironmentDiffuseScale = 0
+    Lighting.EnvironmentSpecularScale = 0
+
+    Lighting.Brightness = 1
+
+    Lighting.FogStart = 0
+    Lighting.FogEnd = 100000
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+
+        if obj:IsA("BasePart") then
+
+            pcall(function()
+                obj.Material = Enum.Material.Plastic
+            end)
+
+            pcall(function()
+                obj.Reflectance = 0
+            end)
+
+        elseif obj:IsA("Decal") or obj:IsA("Texture") then
+
+            pcall(function()
+                obj.Transparency =
+                    math.min(obj.Transparency + 0.15, 0.8)
+            end)
+
+        end
+
+    end
+
+end
+
+local function CartonSuave()
+
+    Lighting.GlobalShadows = true
+
+    Lighting.EnvironmentDiffuseScale = 0.15
+    Lighting.EnvironmentSpecularScale = 0.1
+
+    Lighting.Brightness = 1.5
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+
+        if obj:IsA("BasePart") then
+
+            pcall(function()
+                obj.Reflectance = 0
+            end)
+
+        end
+
+    end
+
+end
+
+local function Noche()
+
+    Lighting.GlobalShadows = true
+    Lighting.ClockTime = 0
+    Lighting.Brightness = 0.7
+
+    Lighting.Ambient =
+        Color3.fromRGB(35, 35, 55)
+
+    Lighting.OutdoorAmbient =
+        Color3.fromRGB(25, 25, 45)
+
+    Lighting.EnvironmentDiffuseScale = 0.15
+    Lighting.EnvironmentSpecularScale = 0.05
+
+end
+
+local function Atardecer()
+
+    Lighting.GlobalShadows = true
+    Lighting.ClockTime = 17.8
+    Lighting.Brightness = 1.5
+
+    Lighting.Ambient =
+        Color3.fromRGB(120, 90, 70)
+
+    Lighting.OutdoorAmbient =
+        Color3.fromRGB(150, 110, 80)
+
+    Lighting.EnvironmentDiffuseScale = 0.3
+    Lighting.EnvironmentSpecularScale = 0.1
+
+end
+
+local function Niebla()
+
+    Lighting.GlobalShadows = true
+    Lighting.Brightness = 1
+
+    Lighting.FogStart = 30
+    Lighting.FogEnd = 250
+
+    Lighting.Ambient =
+        Color3.fromRGB(100, 100, 100)
+
+    Lighting.OutdoorAmbient =
+        Color3.fromRGB(100, 100, 100)
+
+end
+
+local function Restaurar()
+
+    Lighting.GlobalShadows = Original.GlobalShadows
+    Lighting.Brightness = Original.Brightness
+    Lighting.ClockTime = Original.ClockTime
+    Lighting.FogStart = Original.FogStart
+    Lighting.FogEnd = Original.FogEnd
+    Lighting.Ambient = Original.Ambient
+    Lighting.OutdoorAmbient = Original.OutdoorAmbient
+
+    Lighting.EnvironmentDiffuseScale =
+        Original.EnvironmentDiffuseScale
+
+    Lighting.EnvironmentSpecularScale =
+        Original.EnvironmentSpecularScale
+
+end
+
+--==================================================
+-- TAB: GRAFICOS BAJOS
+--==================================================
+
+local Graficos =
+    Window:CreateTab("Gráficos", 4483362458)
+
+Graficos:CreateSection("Presets bajos")
+
+Graficos:CreateButton({
+    Name = "🥔 Cartón extremo",
+    Callback = function()
+        CartonGraphics()
+    end
+})
+
+Graficos:CreateButton({
+    Name = "📦 Cartón suave",
+    Callback = function()
+        CartonSuave()
+    end
+})
+
+Graficos:CreateSection("Ambientes")
+
+Graficos:CreateButton({
+    Name = "🌙 Noche",
+    Callback = function()
+        Noche()
+    end
+})
+
+Graficos:CreateButton({
+    Name = "🌅 Atardecer",
+    Callback = function()
+        Atardecer()
+    end
+})
+
+Graficos:CreateButton({
+    Name = "🌫️ Niebla",
+    Callback = function()
+        Niebla()
+    end
+})
+
+Graficos:CreateSection("Original")
+
+Graficos:CreateButton({
+    Name = "🔄 Restaurar gráficos",
+    Callback = function()
+        Restaurar()
+    end
+})
+
+--==================================================
+-- TAB: AJUSTES
+--==================================================
+
+local Ajustes =
+    Window:CreateTab("Ajustes", 4483362458)
+
+Ajustes:CreateSection("Sombras")
+
+Ajustes:CreateToggle({
+    Name = "Mantener sombras",
+    CurrentValue = true,
+    Flag = "Shadows",
+
+    Callback = function(Value)
+        Lighting.GlobalShadows = Value
+    end
+})
+
+Ajustes:CreateSection("Iluminación")
+
+Ajustes:CreateSlider({
+    Name = "Brillo",
+    Range = {0, 5},
+    Increment = 0.1,
+    Suffix = "",
+    CurrentValue = Lighting.Brightness,
+    Flag = "Brightness",
+
+    Callback = function(Value)
+        Lighting.Brightness = Value
+    end
+})
+
+--==================================================
+-- NOTIFICACION
+--==================================================
+
+Rayfield:Notify({
+    Title = "Gráficos Cartón",
+    Content = "Cargado correctamente",
+    Duration = 4
+})
